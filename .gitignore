@@ -1,0 +1,8 @@
+# 大件 / 生成物：不进 git（coding-discipline §4、§6）
+com.apple.recovery.boot/
+NullMoth/
+*.dmg
+*.zip
+*.tar.gz
+*.run
+.DS_Store
