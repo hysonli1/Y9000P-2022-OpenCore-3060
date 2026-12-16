@@ -6,3 +6,9 @@ NullMoth/
 *.tar.gz
 *.run
 .DS_Store
+
+# 带本机三码的配置备份：绝不入库（公开仓库）
+EFI/OC/config.plist.*
+
+# macOS 的 AppleDouble 冗余文件
+._*
