@@ -31,9 +31,9 @@
 |---|---|
 | OpenCore | `DBG-109-2026-10-21`（调试构建） |
 | SMBIOS | `MacBookPro16,2` |
-| ACPI | 9 张 SSDT（EC / USBX / SBUS / MCHC / PLUG-ALT / RTCAWAC / GPI0 / USB-Reset / XOSI） |
+| ACPI | 7 张启用 SSDT（EC / USBX / SBUS / MCHC / PLUG-ALT / RTCAWAC / XOSI；停用 GPI0 / USB-Reset，另附可选 SSDT-GPRW.aml 默认停用） |
 | 驱动 | `HfsPlus.efi`、`OpenRuntime.efi`、`OpenCanopy.efi`、`ResetNvramEntry.efi` |
-| 启用 kext | 31 个 |
+| 启用 kext | 31 个（新增 `UTBMap.kext`、`MouseNoWake.kext`，停用 `UTBDefault.kext`、`SMCLightSensor.kext`） |
 | 图形策略 | `ResizeAppleGpuBars=0`、`ResizeGpuBars=-1`（与 ReBAR 关闭一致） |
 
 ## 无线方案（这套 EFI 的重点）
@@ -42,22 +42,27 @@ Intel AX211 在 macOS 下没有原生支持，这里用的是三层组合：
 
 | 组件 | 版本 | 作用 |
 |---|---|---|
-| `ForbiddenItlwm.kext` | 0.7.0 | Intel Wi-Fi 驱动，**面向 AWDL / AirDrop** |
-| `BTLEAdvFixup.kext` | 0.9.9 | BLE 广播修复 |
-| `IntelBluetoothFirmware.kext` | 2.5.0 | 上传 Intel 蓝牙固件 |
-| `IntelBTPatcher.kext` | 2.5.0 | 修补 `bluetoothd` 的 LE 扫描问题 |
+| `ForbiddenItlwm.kext` | 0.8.0 | Intel Wi-Fi 驱动，**面向 AWDL / AirDrop**（自建版含 `-itlawdliranyband` 跨频段补丁，并启用 `-itlwmnowpa3`） |
+| `BTLEAdvFixup.kext` | 0.9.15 | BLE 广播修复（配合 `-btleadv`） |
+| `IntelBluetoothFirmware.kext` | 2.3.0 | 上传 Intel 蓝牙固件 |
 | `BlueToolFixup.kext` | 2.7.3 | Monterey+ 的蓝牙开关修复 |
 
-`itlwm.kext` 与 `AirportItlwm.kext` 已从本仓库移除或停用——上游明确要求 **`itlwm` 与 `AirportItlwm` 不可同时启用**。
+`IntelBTPatcher.kext` 当前处于停用状态，`itlwm.kext` 与 `AirportItlwm.kext` 已从本仓库移除或停用——上游明确要求 **`itlwm` 与 `AirportItlwm` 不可同时启用**。
 
-## 已知未完成项
+## 实测状态与未完成项
 
-这份 EFI 能引导进系统，但**不是全功能状态**。以下按当前配置如实列出：
+已验证通过项：
 
-- **USB 端口映射是空模板。** `UTBDefault.kext` 里没有任何端口定义（只有一条 `IOPCIClassMatch`）。蓝牙在 macOS 下是 USB 设备，端口映射缺失会影响蓝牙枚举与睡眠唤醒。需要用 [USBToolBox](https://github.com/USBToolBox/tool) 按本机实际端口生成 `UTBMap.kext`。
-- **笔记本电源类 ACPI 未纳入。** 缺 `SSDT-GPRW`、`SSDT-BAT`、`SSDT-LID`、`SSDT-SLPB`、`SSDT-SleepHook`、`SSDT-WakeScreen`、`SSDT-FixShutdown`、`SSDT-ALS0`、`SSDT-NBCI`。影响电池读数、合盖行为、睡眠唤醒、关机与自动亮度。
-- **未包含 `VoodooPS2Controller`。** 若内置键盘在本机上不可用，需要补这个 kext。
-- **睡眠 / 唤醒、AirDrop、接力未逐项验证。**
+- **USB 端口映射已完成**：启用 `UTBMap.kext`（`8086-51ED` 12 口 + `8086-461E` 2 口共 14 口，蓝牙 `HS10` 标记为 `Built-In=Yes`）。
+- **S3 睡眠与键鼠唤醒已实测通过**：关闭 `PowerTimeoutKernelPanic`、为 `XHCI` 注入 `acpi-wake-type=<01>`，并新增无二进制 `MouseNoWake.kext` 屏蔽 2.4G 鼠标接收器唤醒（仅保留键盘 1.6s 秒醒；如需彻底屏蔽所有 USB 唤醒可启用附带的 `SSDT-GPRW.aml` + `GPRW→XPRW` 补丁）；醒后 Wi-Fi / 蓝牙 / 内屏正常。
+- **AirDrop 已打通**：`ForbiddenItlwm 0.8.0` 启用 `-itlawdliranyband` 与 `-itlwmnowpa3` 后可在路由器自动 36/160MHz 下解锁 149/80MHz AWDL 并传通文件（跨频共存提速仍在优化）。
+- **内屏高刷 HiDPI**：配合 `nvfbhidpi=1` 与系统侧 EDID/Display Override 可原生启用 `2048×1280 2x HiDPI` 及 60/90/120/165Hz 四档刷新率。
+
+仍未完成项：
+
+- **部分笔记本电源类 ACPI 未纳入**：未含 `SSDT-BAT`、`SSDT-LID`、`SSDT-SLPB`、`SSDT-SleepHook`、`SSDT-WakeScreen`、`SSDT-FixShutdown`、`SSDT-ALS0`、`SSDT-NBCI`。
+- **未包含 `VoodooPS2Controller`**：本机内置键盘为 USB 接口（`ITE 8910`），其它机型如为 PS/2 键盘需自行补充。
+- **AirDrop 跨频共存速率优化**与**BIOS 混合模式核显双亮**尚未定案。
 
 ## 使用前必读
 
@@ -87,7 +92,8 @@ EFI/
 - BlueToolFixup：Acidanthera/BrcmPatchRAM（BSD-3-Clause）
 - VoodooI2C / VoodooI2CHID：VoodooI2C 项目（GPL-2.0）
 - YogaSMC：zhen-zen（GPL-2.0）
-- USBToolBox / UTBDefault：USBToolBox（GPL-3.0）
+- USBToolBox / UTBDefault / UTBMap.kext：USBToolBox（GPL-3.0）
+- `MouseNoWake.kext`：纯 plist 无二进制，调用系统 `AppleUSBHostMergeProperties`
 - CpuTscSync / CpuTopologyRebuild / NVMeFix / BrightnessKeys / AppleALC 等：原作者
 - `ForbiddenItlwm.kext`、`BTLEAdvFixup.kext`、`NMHDA.kext`、`NMKbdBacklight.kext`、`PC711Probe.kext`：本机自用构建，来源见提交历史
 
