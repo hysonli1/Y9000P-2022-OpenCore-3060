@@ -1977,6 +1977,12 @@
 				<data>
 				AQ==
 				</data>
+				<key>AAPL,slot-name</key>
+				<string>Built-In@0,20,0</string>
+				<key>device_type</key>
+				<string>USB Controller</string>
+				<key>model</key>
+				<string>Intel Alder Lake-P PCH USB 3.2 xHCI Controller</string>
 			</dict>
 			<key>PciRoot(0x0)/Pci(0x1d,0x1)/Pci(0x0,0x0)</key>
 			<dict>
@@ -1984,11 +1990,102 @@
 				<data>
 				AQ==
 				</data>
+				<key>AAPL,slot-name</key>
+				<string>Built-In@0,29,1/0,0</string>
+				<key>device_type</key>
+				<string>Ethernet Controller</string>
+				<key>model</key>
+				<string>Realtek RTL8111/8168 Gigabit Ethernet</string>
 			</dict>
 			<key>PciRoot(0x0)/Pci(0x1f,0x3)</key>
 			<dict>
 				<key>layout-id</key>
 				<integer>99</integer>
+				<key>AAPL,slot-name</key>
+				<string>Built-In@0,31,3</string>
+				<key>device_type</key>
+				<string>Audio Device</string>
+				<key>model</key>
+				<string>Realtek ALC287 High Definition Audio</string>
+			</dict>
+			<key>PciRoot(0x0)/Pci(0x1,0x0)/Pci(0x0,0x0)</key>
+			<dict>
+				<key>AAPL,slot-name</key>
+				<string>Built-In@0,1,0/0,0</string>
+				<key>device_type</key>
+				<string>VGA Compatible Controller</string>
+			</dict>
+			<key>PciRoot(0x0)/Pci(0x1,0x0)/Pci(0x0,0x1)</key>
+			<dict>
+				<key>AAPL,slot-name</key>
+				<string>Built-In@0,1,0/0,1</string>
+				<key>device_type</key>
+				<string>Audio Device</string>
+				<key>model</key>
+				<string>NVIDIA High Definition Audio Controller</string>
+			</dict>
+			<key>PciRoot(0x0)/Pci(0x6,0x0)/Pci(0x0,0x0)</key>
+			<dict>
+				<key>AAPL,slot-name</key>
+				<string>M.2 Slot 1@0,6,0/0,0</string>
+				<key>device_type</key>
+				<string>Non-Volatile Memory Controller</string>
+				<key>model</key>
+				<string>SK hynix PC711 NVMe SSD (512GB)</string>
+			</dict>
+			<key>PciRoot(0x0)/Pci(0x6,0x2)/Pci(0x0,0x0)</key>
+			<dict>
+				<key>AAPL,slot-name</key>
+				<string>M.2 Slot 2@0,6,2/0,0</string>
+				<key>device_type</key>
+				<string>Non-Volatile Memory Controller</string>
+				<key>model</key>
+				<string>WD PC SN560 NVMe SSD (1TB)</string>
+			</dict>
+			<key>PciRoot(0x0)/Pci(0xd,0x0)</key>
+			<dict>
+				<key>AAPL,slot-name</key>
+				<string>Built-In@0,13,0</string>
+				<key>device_type</key>
+				<string>USB Controller</string>
+				<key>model</key>
+				<string>Intel Alder Lake-P Thunderbolt 4 USB 3.2 Controller</string>
+			</dict>
+			<key>PciRoot(0x0)/Pci(0xd,0x2)</key>
+			<dict>
+				<key>AAPL,slot-name</key>
+				<string>Built-In@0,13,2</string>
+				<key>device_type</key>
+				<string>USB4 / Thunderbolt Host Interface</string>
+				<key>model</key>
+				<string>Intel Alder Lake-P Thunderbolt 4 NHI</string>
+			</dict>
+			<key>PciRoot(0x0)/Pci(0x14,0x3)</key>
+			<dict>
+				<key>AAPL,slot-name</key>
+				<string>M.2 CNVi@0,20,3</string>
+				<key>device_type</key>
+				<string>Network Controller</string>
+				<key>model</key>
+				<string>Intel Wi-Fi 6E AX211 160MHz</string>
+			</dict>
+			<key>PciRoot(0x0)/Pci(0x15,0x0)</key>
+			<dict>
+				<key>AAPL,slot-name</key>
+				<string>Built-In@0,21,0</string>
+				<key>device_type</key>
+				<string>Serial Bus Controller</string>
+				<key>model</key>
+				<string>Intel Alder Lake-P Serial IO I2C Controller 0</string>
+			</dict>
+			<key>PciRoot(0x0)/Pci(0x1f,0x4)</key>
+			<dict>
+				<key>AAPL,slot-name</key>
+				<string>Built-In@0,31,4</string>
+				<key>device_type</key>
+				<string>SMBus Controller</string>
+				<key>model</key>
+				<string>Intel Alder Lake-P PCH SMBus Controller</string>
 			</dict>
 		</dict>
 		<key>Delete</key>

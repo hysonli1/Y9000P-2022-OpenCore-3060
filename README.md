@@ -29,7 +29,7 @@
 
 | 项目 | 值 |
 |---|---|
-| OpenCore | `DBG-109-2026-10-21`（调试构建） |
+| OpenCore | `REL-108-2026-09-27`（官方 `1.0.8-RELEASE` 正式构建，`ocvalidate` 零报错） |
 | SMBIOS | `MacBookPro16,2` |
 | ACPI | 7 张启用 SSDT（EC / USBX / SBUS / MCHC / PLUG-ALT / RTCAWAC / XOSI；未启用的 GPI0 / USB-Reset / GPRW 已移至 `EFI/no-use/ACPI/`） |
 | 驱动 | `HfsPlus.efi`、`OpenRuntime.efi`、`OpenCanopy.efi`、`ResetNvramEntry.efi` |
@@ -57,7 +57,8 @@ Intel AX211 在 macOS 下没有原生支持，这里用的是三层组合：
 - **S3 睡眠与键鼠唤醒已实测通过**：关闭 `PowerTimeoutKernelPanic`、为 `XHCI` 注入 `acpi-wake-type=<01>`，并新增无二进制 `MouseNoWake.kext` 屏蔽 2.4G 鼠标接收器唤醒（仅保留键盘 1.6s 秒醒；如需彻底屏蔽所有 USB 唤醒可启用附带的 `SSDT-GPRW.aml` + `GPRW→XPRW` 补丁）；醒后 Wi-Fi / 蓝牙 / 内屏正常。
 - **AirDrop 已打通**：`ForbiddenItlwm 0.8.0` 启用 `-itlawdliranyband` 与 `-itlwmnowpa3` 后可在路由器自动 36/160MHz 下解锁 149/80MHz AWDL 并传通文件；配合千兆有线 `en1` 首选服务（Multipath QUIC），Mac→iPhone 实测 `19~32 MB/s`，iPhone→Mac `7.7~13.4 MB/s`。
 - **独显加速、内屏高刷 HiDPI 与 12 位调光**：配合 NullMoth 3.4.1（Metal 3 + VideoToolbox H.264/HEVC/VP9/AV1 四大编码硬解全通）、`nvfbhidpi=1` 与系统侧 EDID/Display Override 可原生启用 `2048×1280 2x HiDPI`（60/90/120/165Hz 四档）；BOE0A1F 面板 eDP 调光需配合系统侧 12 位 DPCD 补丁消除 16 次回绕锯齿。
-- **独显直连深度精简完成**：已验证移出 `WhateverGreen.kext`（配删 `gfxrst=4`）、`SMCSuperIO.kext`、`NMKbdBacklight.kext` 及混合模式 `boot-args`（`nvfbigpu/nmhybrid20/nvrtd3`），内置 `OC-EFI` 直启稳定。
+- **独显直连深度精简与系统信息补全**：已验证移出 `WhateverGreen.kext`（配删 `gfxrst=4`）、`SMCSuperIO.kext`、`NMKbdBacklight.kext` 及混合模式 `boot-args`（`nvfbigpu/nmhybrid20/nvrtd3`）；已为 12 个核心 PCIe 硬件补齐 `DeviceProperties` 展示元数据（「系统信息 → PCI」完整显示）；内置 `OC-EFI` 直启稳定。
+- **苹果生态实测通过**：iCloud 同步、AirDrop 双向传输、通用剪贴板、接力（Handoff）、隔空播放到 Mac（AirPlay Receiver）、定位服务均已实测可用。
 
 仍未完成项：
 
