@@ -31,9 +31,9 @@
 |---|---|
 | OpenCore | `DBG-109-2026-10-21`（调试构建） |
 | SMBIOS | `MacBookPro16,2` |
-| ACPI | 7 张启用 SSDT（EC / USBX / SBUS / MCHC / PLUG-ALT / RTCAWAC / XOSI；停用 GPI0 / USB-Reset，另附可选 SSDT-GPRW.aml 默认停用） |
+| ACPI | 7 张启用 SSDT（EC / USBX / SBUS / MCHC / PLUG-ALT / RTCAWAC / XOSI；未启用的 GPI0 / USB-Reset / GPRW 已移至 `EFI/no-use/ACPI/`） |
 | 驱动 | `HfsPlus.efi`、`OpenRuntime.efi`、`OpenCanopy.efi`、`ResetNvramEntry.efi` |
-| 启用 kext | 31 个（新增 `UTBMap.kext`、`MouseNoWake.kext`，停用 `UTBDefault.kext`、`SMCLightSensor.kext`） |
+| 启用 kext | 25 个 kext 包 / 28 条 `Kernel/Add` 启用项（新增 `UTBMap.kext`、`MouseNoWake.kext`；仅保留 `DebugEnhancer.kext` 停用备查；已移出 `SMCSuperIO`、`NMKbdBacklight`、`WhateverGreen`、`SMCLightSensor`、`UTBDefault`、`IntelBTPatcher`、`AirportItlwm_NativeSequoia` 至 `EFI/no-use/Kexts/`） |
 | 图形策略 | `ResizeAppleGpuBars=0`、`ResizeGpuBars=-1`（与 ReBAR 关闭一致） |
 
 ## 无线方案（这套 EFI 的重点）
@@ -47,7 +47,7 @@ Intel AX211 在 macOS 下没有原生支持，这里用的是三层组合：
 | `IntelBluetoothFirmware.kext` | 2.3.0 | 上传 Intel 蓝牙固件 |
 | `BlueToolFixup.kext` | 2.7.3 | Monterey+ 的蓝牙开关修复 |
 
-`IntelBTPatcher.kext` 当前处于停用状态，`itlwm.kext` 与 `AirportItlwm.kext` 已从本仓库移除或停用——上游明确要求 **`itlwm` 与 `AirportItlwm` 不可同时启用**。
+`IntelBTPatcher.kext`、`AirportItlwm_NativeSequoia.kext` 已移至 `EFI/no-use/Kexts/`，`itlwm.kext` 已从本仓库移除——上游明确要求 **`itlwm` 与 `AirportItlwm` 不可同时启用**。
 
 ## 实测状态与未完成项
 
@@ -55,8 +55,9 @@ Intel AX211 在 macOS 下没有原生支持，这里用的是三层组合：
 
 - **USB 端口映射已完成**：启用 `UTBMap.kext`（`8086-51ED` 12 口 + `8086-461E` 2 口共 14 口，蓝牙 `HS10` 标记为 `Built-In=Yes`）。
 - **S3 睡眠与键鼠唤醒已实测通过**：关闭 `PowerTimeoutKernelPanic`、为 `XHCI` 注入 `acpi-wake-type=<01>`，并新增无二进制 `MouseNoWake.kext` 屏蔽 2.4G 鼠标接收器唤醒（仅保留键盘 1.6s 秒醒；如需彻底屏蔽所有 USB 唤醒可启用附带的 `SSDT-GPRW.aml` + `GPRW→XPRW` 补丁）；醒后 Wi-Fi / 蓝牙 / 内屏正常。
-- **AirDrop 已打通**：`ForbiddenItlwm 0.8.0` 启用 `-itlawdliranyband` 与 `-itlwmnowpa3` 后可在路由器自动 36/160MHz 下解锁 149/80MHz AWDL 并传通文件（跨频共存提速仍在优化）。
-- **内屏高刷 HiDPI**：配合 `nvfbhidpi=1` 与系统侧 EDID/Display Override 可原生启用 `2048×1280 2x HiDPI` 及 60/90/120/165Hz 四档刷新率。
+- **AirDrop 已打通**：`ForbiddenItlwm 0.8.0` 启用 `-itlawdliranyband` 与 `-itlwmnowpa3` 后可在路由器自动 36/160MHz 下解锁 149/80MHz AWDL 并传通文件；配合千兆有线 `en1` 首选服务（Multipath QUIC），Mac→iPhone 实测 `19~32 MB/s`，iPhone→Mac `7.7~13.4 MB/s`。
+- **独显加速、内屏高刷 HiDPI 与 12 位调光**：配合 NullMoth 3.4.1（Metal 3 + VideoToolbox H.264/HEVC/VP9/AV1 四大编码硬解全通）、`nvfbhidpi=1` 与系统侧 EDID/Display Override 可原生启用 `2048×1280 2x HiDPI`（60/90/120/165Hz 四档）；BOE0A1F 面板 eDP 调光需配合系统侧 12 位 DPCD 补丁消除 16 次回绕锯齿。
+- **独显直连深度精简完成**：已验证移出 `WhateverGreen.kext`（配删 `gfxrst=4`）、`SMCSuperIO.kext`、`NMKbdBacklight.kext` 及混合模式 `boot-args`（`nvfbigpu/nmhybrid20/nvrtd3`），内置 `OC-EFI` 直启稳定。
 
 仍未完成项：
 
@@ -80,6 +81,8 @@ EFI/
     config.plist    已清空机器标识，需自行填写
     OpenCore.efi
     ACPI/  Drivers/  Kexts/  Resources/  Tools/
+  no-use/
+    ACPI/  Kexts/   未启用或已精简的归档文件（OpenCore 不加载）
 ```
 
 ## 第三方组件
