@@ -89,7 +89,7 @@ python3 tools/build.py --release --sdk <MacKernelSDK> --lilu <Lilu.kext>
 - **全分辨率 × 全刷新率零花屏零欠载**：经典 5 档（`2560×1600`、`2048×1280`、`1680×1050`、`1440×900`、`1280×800`）× `60 / 90 / 120 / 165Hz` 全列表实测零花屏、零摆动；48 组 `IOFBModes` 为 **4 组 `1:1` + 44 组 `GPU_scaled` (`0x00500003`) + 0 组硬件 `PipeScaler`**；`N97FB*Fault*` / `Fail*` 为 0、`Display Pipe Underrun` 为 0、DBUF 满额 **2008 块**（`0x7ff0028`）。
 - **HDR 灰白开关已隐藏**：核显专属 384B EDID 已移除 CTA `0x06` HDR 块。
 - **VideoToolbox 媒体引擎**：H.264 硬解与硬编（含 4K60）、HEVC 硬解实测通过。
-- **其余外设与生态**：OpenCore `1.0.8-RELEASE`、AppleALC、AX211 无线/蓝牙（`ForbiddenItlwm 0.8.0` + `BTLEAdvFixup`）、I2C 触控板、YogaSMC 风扇与温度、UTBMap 14 口 USB 映射与 `main` 分支保持一致。
+- **其余外设与生态**：OpenCore `1.0.8-RELEASE`、AppleALC、AX211 无线/蓝牙（`ForbiddenItlwm 0.8.0-alpha.2` 自建版，含 `-itlawdliranyband` 跨频段补丁及 `iwx_init` 退避/`InitRecovery` 延迟自愈，`0095a0be...` + `BTLEAdvFixup`）、I2C 触控板、YogaSMC 风扇与温度、UTBMap 14 口 USB 映射与 `main` 分支保持一致。
 - **真 ACPI S3 睡眠与唤醒**：连续 3 次真 S3 睡眠（57s / 154s / 89s）均在 **0.73–0.76s** 内正常唤醒；`WEXDisplay13WakeGate`（`wakeCalls=6`、`gateRetriesTotal=0`、`gateTimeouts=0`、`barTimeouts=0`、`pg0Timeouts=0`、`restoreFailures=0`）与 `Fault/Fail` 全零，醒后全分辨率/全刷新率切换及 VideoToolbox H.264 硬编硬解正常。
 
 已知限制：
