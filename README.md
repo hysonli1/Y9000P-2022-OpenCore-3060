@@ -47,7 +47,7 @@ Intel AX211 在 macOS 下没有原生支持，这里用的是三层组合：
 
 | 组件 | 版本 | 作用 |
 |---|---|---|
-| `ForbiddenItlwm.kext` | 0.8.0 | Intel Wi-Fi 驱动，**面向 AWDL / AirDrop**（自建版含 `-itlawdliranyband` 跨频段补丁，并启用 `-itlwmnowpa3`） |
+| `ForbiddenItlwm.kext` | 0.8.0-alpha.2 | Intel Wi-Fi 驱动，**面向 AWDL / AirDrop**（自建版 `0095a0be...`：含 `-itlawdliranyband` 跨频段补丁、`iwx_init` `300ms` 重试退避与 `InitRecovery` 有界延迟恢复，并启用 `-itlwmnowpa3`） |
 | `BTLEAdvFixup.kext` | 0.9.15 | BLE 广播修复（配合 `-btleadv`） |
 | `IntelBluetoothFirmware.kext` | 2.3.0 | 上传 Intel 蓝牙固件 |
 | `BlueToolFixup.kext` | 2.7.3 | Monterey+ 的蓝牙开关修复 |
