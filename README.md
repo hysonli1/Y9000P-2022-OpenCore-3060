@@ -3,8 +3,9 @@
 联想拯救者 Y9000P 2022 的 **Intel Iris Xe（96EU / `8086:46A6`）核显独立引导分支**：**i7-12700H + BIOS 混合模式（屏蔽 RTX 3060）+ macOS Sequoia 15.8.3**。
 
 > **分支分工**
-> - `main`：**RTX 3060 独显直连稳态基线**（NullMoth 3.4.1 / Metal 3，含完整 S3 睡眠与四码硬解）。
-> - `igpu-xe`（本分支）：**Iris Xe 核显独立引导稳态版**（WhateverXe 0.9.0 定制分支 + `GPU_scaled` 零花屏 + `0x0A2F` 独显隔离 + 真 ACPI S3 睡眠与唤醒门禁加固）。后续双卡共存将在此基础上继续演进。
+> - [`main`](https://github.com/hysonli1/Y9000P-2022-OpenCore-3060/tree/main)：**RTX 3060 独显直连稳态基线**（NullMoth 3.4.1 / Metal 3，含完整 S3 睡眠与四码硬解）。
+> - `igpu-xe`（本分支）：**Iris Xe 纯核显独立引导稳态版**（`-nvoff` + WhateverXe 0.9.0 定制分支 + `GPU_scaled` 零花屏 + `0x0A2F` 独显隔离 + 真 ACPI S3 睡眠与唤醒门禁加固）。
+> - [`dual-gpu`](https://github.com/hysonli1/Y9000P-2022-OpenCore-3060/tree/dual-gpu)：**BIOS 混合模式双卡共存稳态版**（基于本分支新增 `SSDT-PEG1-WAKE` v2 与双模式白名单，核显主显内屏 + RTX 3060 无头模式按需提供 Metal 3 算力与 NVENC0 硬编）。
 >
 > **克隆提示**
 > - 仅需 EFI 引导：`git clone -b igpu-xe https://github.com/hysonli1/Y9000P-2022-OpenCore-3060.git`
