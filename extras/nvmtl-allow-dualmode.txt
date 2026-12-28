@@ -1,0 +1,10 @@
+# Dual-GPU / Dual-Mode allowlist (Y9000P 2022)
+# - Hybrid dual-GPU (debug.nvaccelfb=0): list exact process names ABOVE '!WindowServer'/'!*',
+#   or launch on-demand with: NVMTL_PROCESS_ENV=1 NVMTL_ENABLE=1 <command> (see nvrun in README)
+# - Discrete GPU (debug.nvaccelfb=1): '!WindowServer' + '!*' allow all apps seamlessly.
+# - Note: NVENC hardware encoding via libnvencvt.dylib (e.g. Sunshine / nvenc ffmpeg)
+#   talks directly to NVRM and does NOT require listing in this file.
+# Add permanent dGPU Metal process names below this line:
+
+!WindowServer
+!*
