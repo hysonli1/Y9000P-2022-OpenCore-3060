@@ -60,7 +60,9 @@ python3 tools/build.py --release --sdk <MacKernelSDK> --lilu <Lilu.kext>
     2. 混合模式 `SSDT-12` 已定义 `\_SB.PC00.PEG1.PEGP._INI`，因此改为在仅限 Darwin 的 `\_SB.PGWK._INI` 中补齐上述变量，并在 `IOPCIFamily` 枚举 PCI 前经 `PXP._ON` / `PON` / `L23D` 唤醒并训练 `PEG1` 链路（`LASX==1`）；在 BIOS 独显直连模式（`PSTA()==1 && LASX==1`）或非 Darwin 系统下保持硬件寄存器零改动。
 - **`EFI/OC/config.plist` 差异**
   - 启用 `SSDT-PEG1-WAKE.aml`（共 9 张启用 SSDT）
-  - 从 `boot-args` 中移除 `-nvoff`，保留 NullMoth 驱动参数（`nvfb=1 nvaccel=1 nvrmtgp=1 nvrmgps=1 nvrmnvpcf=1 nmxvt=1 nvrmaspm=1`）与核显参数（`-allow3d -disablegfxfirmware -igfxdvmt`）；为确保稳态，**未**启用 `nvrtd3`
+  - 从 `boot-args` 中移除 `-nvoff` 与 `-v` 啰嗦滚屏（`4b67cc8`，避免 `20–35ms/行` 非缓存 UEFI 帧缓冲同步滚屏在双卡并发加载时拖超时 Wi-Fi 初始化），保留 NullMoth 驱动参数（`nvfb=1 nvaccel=1 nvrmtgp=1 nvrmgps=1 nvrmnvpcf=1 nmxvt=1 nvrmaspm=1`）与核显参数（`-allow3d -disablegfxfirmware -igfxdvmt`）；为确保稳态，**未**启用 `nvrtd3`
+- **更新 `EFI/OC/Kexts/ForbiddenItlwm.kext`（`0.8.0-alpha.2` 自建版，SHA-256 `0095a0be...`）**
+  - 保留 `-itlawdliranyband` 跨频段 AWDL 补丁，并新增 `iwx_init()` `300ms` 重试退避与 `InitRecovery` 有界延迟恢复（`{3,5,8,12}s` 最多 4 次，暴露 `ItlwmInitRecovery` IORegistry 遥测）
 - **新增 `extras/nvmtl-allow-dualmode.txt`**
   - 双模式 Metal 白名单模板（`!WindowServer` + `!*`），可在混合双卡与独显直连之间切换无需反复修改该文件
 
@@ -128,6 +130,8 @@ python3 tools/build.py --release --sdk <MacKernelSDK> --lilu <Lilu.kext>
   - `nvenc` `hevc_videotoolbox`（RTX 3060 NVENC0 1080p60）：**`PASS`**（`0` 解码报错）
   - VideoToolbox H.264 / HEVC 1080p60 硬件解码：**`PASS`**
   - Sunshine（`libnvencvt.dylib`）：`h264_vt` 与 `hevc_vt` 均探测就绪（**`PASS`**）
+- **Wi-Fi 与 AWDL 冷启动 — 全绿**：
+  - 移除 `-v` 并换装新版 `ForbiddenItlwm.kext` 后，冷启动 `0.233s` 一次就绪 `driver available`、约 `22s` 自动入网，`ItlwmChannelsInfoLast` 习得 `CN` `6/36/44/149` 信道，`ITLAWDLCoexOwnWidth=80`、`ItlwmRxErrors` 全零。
 
 已知说明与限制：
 
