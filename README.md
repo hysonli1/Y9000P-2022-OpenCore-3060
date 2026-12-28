@@ -4,7 +4,7 @@
 
 > **分支分工**
 > - `main`：**RTX 3060 独显直连稳态基线**（NullMoth 3.4.1 / Metal 3，含完整 S3 睡眠与四码硬解）。
-> - `igpu-xe`（本分支）：**Iris Xe 核显独立引导稳态版**（WhateverXe 0.9.0 定制分支 + `GPU_scaled` 零花屏 + `0x0A2F` 独显隔离）。后续双卡共存与核显 S3 休眠将在此基础上继续演进。
+> - `igpu-xe`（本分支）：**Iris Xe 核显独立引导稳态版**（WhateverXe 0.9.0 定制分支 + `GPU_scaled` 零花屏 + `0x0A2F` 独显隔离 + 真 ACPI S3 睡眠与唤醒门禁加固）。后续双卡共存将在此基础上继续演进。
 >
 > **克隆提示**
 > - 仅需 EFI 引导：`git clone -b igpu-xe https://github.com/hysonli1/Y9000P-2022-OpenCore-3060.git`
@@ -23,17 +23,18 @@
 | 项目 | 值 |
 |---|---|
 | 上游基线 | [b00t0x/WhateverXe](https://github.com/b00t0x/WhateverXe) `0.9.0`（`6a92835`） |
-| 定制分支 / Tag | `y9000p-2022` / [`v0.9.0-y9000p.1`](https://github.com/hysonli1/WhateverXe/tree/v0.9.0-y9000p.1) |
-| 精确 Commit | `37719be5f962d45188c36bbe19d148b2d725877c` |
-| `WhateverXe.kext` SHA-256 | `1127f0e3f6c90c0a1598da235453f3e0806a41af0996ad3f383235b517440179` |
+| 定制分支 / Tag | `y9000p-2022` / [`v0.9.0-y9000p.2`](https://github.com/hysonli1/WhateverXe/tree/v0.9.0-y9000p.2) |
+| 精确 Commit | `190961a7f50381663e731321d7dd79cf7530c71b` |
+| `WhateverXe.kext` SHA-256 | `6c3203b731e5904d6ff5a0d9181b62e5f502350a38542ebd0ac0d321e61a1ee7` |
 
-`6a92835..v0.9.0-y9000p.1` 共拆分为 5 层正交原子 commit（便于后续 `rebase` 上游修复时逐条 drop）：
+`6a92835..v0.9.0-y9000p.2` 共拆分为 6 层正交原子 commit（便于后续 `rebase` 上游修复时逐条 drop）：
 
 1. `9cb5fe2` `vbt: select LFP1 (0x0008) when multiple internal eDP child devices exist` — 修复多内部 eDP 描述符下 VBT 误拒面板关联。
 2. `491d014` `display13: honor logical backing surface for non-DSI HiDPI framebuffer association` — 放行非 DSI 缩放逻辑表面关联，根治 HiDPI 冷启动黑屏。
 3. `571955c` `display13: support 2-PPC high pixel clock watermarks and 2008-block single-pipe DBUF` — 对齐 Display 13 2px/clk 高刷水印与单 Pipe 满额 2008 块（S0+S1）DBUF，同步对齐 `tests/display13_wm.cpp` 契约单测。
 4. `1603921` `display13: route non-DSI scaled modes to GPU scaling in wrapDSIScalerSupport` — 规避 TGL donor 缺失 ADL-P `PIPE_MISC2`/`PIPE_CHICKEN` 缩小勘误，将所有缩放模式统一交给原生 `GPU_scaled`（`0x00500003`），保留 `1:1`（含 `sourceW/sourceH == 0`）直通。
 5. `37719be` `panel(y9000p): inject 384B 60/90/120/165Hz SDR EDID with 0x0A2F isolation for BOE0A1F` — 为 BOE `NE160QDM-NY1` 注入 384B 四档无 HDR EDID（隐藏 TGLFB 灰白 HDR 开关），抬高 `fb+0x4368` 至 1080 MHz，并将核显 ProductID 隔离为 `0x0A2F`，不干扰独显 `0x0A1F`。
+6. `190961a` `Fix Display13 sleep/wake workLoop gate contention and lock ordering` — 移植并加固 [b00t0x/WhateverXe#252](https://github.com/b00t0x/WhateverXe/issues/252)（[Mou7s/WhateverXe@7b9692c](https://github.com/Mou7s/WhateverXe/commit/7b9692c136cd79300901da01f78f21c980348e4d) / Inward-dev `c539a08`）：统一 `workLoop -> c.lock` 锁序、为 `IOWorkLoop::tryCloseGate()` 与 BAR0 就绪增加有界重试，并暴露 `WEXDisplay13WakeGate` 遥测。
 
 ### 同步官方上游更新（速查）
 
@@ -53,7 +54,7 @@ python3 tools/build.py --release --sdk <MacKernelSDK> --lilu <Lilu.kext>
   - `EFI/OC/ACPI/SSDT-PNLF.aml`（源码见 `extras/acpi/SSDT-PNLF.dsl`，`UID = 19` 匹配 `XeBacklightProfile` `F19Txxxx`）
   - `EFI/OC/Kexts/AMFIAnchor.kext`（`0.1.2`）
   - `EFI/OC/Kexts/AMFIAnchorInjector.kext`
-  - `EFI/OC/Kexts/WhateverXe.kext`（`0.9.0`，定制构建 `1127f0e3...`）
+  - `EFI/OC/Kexts/WhateverXe.kext`（`0.9.0`，定制构建 `6c3203b7...`）
 - **`EFI/OC/config.plist` 差异**：
   - 启用 `SSDT-PNLF.aml`、`AMFIAnchor.kext`、`AMFIAnchorInjector.kext`、`WhateverXe.kext`
   - 新增 `DeviceProperties` → `PciRoot(0x0)/Pci(0x2,0x0)`（`framebuffer-patch-enable`、`framebuffer-stolenmem`）
@@ -88,10 +89,10 @@ python3 tools/build.py --release --sdk <MacKernelSDK> --lilu <Lilu.kext>
 - **HDR 灰白开关已隐藏**：核显专属 384B EDID 已移除 CTA `0x06` HDR 块。
 - **VideoToolbox 媒体引擎**：H.264 硬解与硬编（含 4K60）、HEVC 硬解实测通过。
 - **其余外设与生态**：OpenCore `1.0.8-RELEASE`、AppleALC、AX211 无线/蓝牙（`ForbiddenItlwm 0.8.0` + `BTLEAdvFixup`）、I2C 触控板、YogaSMC 风扇与温度、UTBMap 14 口 USB 映射与 `main` 分支保持一致。
+- **真 ACPI S3 睡眠与唤醒**：连续 3 次真 S3 睡眠（57s / 154s / 89s）均在 **0.73–0.76s** 内正常唤醒；`WEXDisplay13WakeGate`（`wakeCalls=6`、`gateRetriesTotal=0`、`gateTimeouts=0`、`barTimeouts=0`、`pg0Timeouts=0`、`restoreFailures=0`）与 `Fault/Fail` 全零，醒后全分辨率/全刷新率切换及 VideoToolbox H.264 硬编硬解正常。
 
 已知限制：
 
-- **核显 S3 睡眠唤醒死锁**：当前 `WhateverXe 0.9.0` + `AppleIntelTGLGraphicsFramebuffer` 在空闲 S3 睡眠后经 USB/HID 唤醒时，`WindowServer` 会永久阻塞引发 `userspace watchdog timeout` 重启。解决前建议临时关闭自动睡眠（`sudo pmset -c sleep 0`，仅保留息屏）。
 - **HEVC 硬编（`-12908`）与 VP9 / AV1 硬解**：受 macOS Intel TGL 驱动原生限制，属正常现象。
 - **USB-C 物理 DP 视频输出**：暂无 DP-In 外接显示器实测。
 
@@ -102,7 +103,7 @@ python3 tools/build.py --release --sdk <MacKernelSDK> --lilu <Lilu.kext>
 ```text
 .
 ├── .gitmodules                # 声明根目录 WhateverXe 子模块
-├── WhateverXe/                # 子模块：hysonli1/WhateverXe (y9000p-2022 @ 37719be)
+├── WhateverXe/                # 子模块：hysonli1/WhateverXe (y9000p-2022 @ 190961a)
 ├── EFI/
 │   ├── BOOT/BOOTx64.efi
 │   ├── OC/
