@@ -5,6 +5,7 @@
 > **分支分工**
 > - `main`（本分支）：**RTX 3060 独显直连稳态基线**（NullMoth 3.4.1 / Metal 3，含完整 S3 睡眠与四码硬解）。
 > - [`igpu-xe`](https://github.com/hysonli1/Y9000P-2022-OpenCore-3060/tree/igpu-xe)：**BIOS 混合模式 Intel Iris Xe 核显独立引导分支**（根目录挂载 [`WhateverXe`](https://github.com/hysonli1/WhateverXe/tree/y9000p-2022) 子模块，与本分支共享精简后的经典 5 档分辨率 × 四档刷新率）。
+> - [`dual-gpu`](https://github.com/hysonli1/Y9000P-2022-OpenCore-3060/tree/dual-gpu)：**BIOS 混合模式双卡共存分支**（Intel Iris Xe 驱动内屏主显 + RTX 3060 无头模式按需提供 Metal 3 算力与 NVENC0 硬编，含 `SSDT-PEG1-WAKE` v2 与双模式白名单）。
 
 > ⚠️ **这份 EFI 不含显卡驱动。** 本机内屏接在 NVIDIA 独显上，macOS 下需要单独安装系统级的 NullMoth/1401 NVIDIA 驱动（含固件与 Metal 组件），EFI 本身只负责引导与配置。没有装驱动的机器，这份 EFI 起不到图形加速。
 >
@@ -68,7 +69,7 @@ Intel AX211 在 macOS 下没有原生支持，这里用的是三层组合：
 
 - **部分笔记本电源类 ACPI 未纳入**：未含 `SSDT-BAT`、`SSDT-LID`、`SSDT-SLPB`、`SSDT-SleepHook`、`SSDT-WakeScreen`、`SSDT-FixShutdown`、`SSDT-ALS0`、`SSDT-NBCI`。
 - **未包含 `VoodooPS2Controller`**：本机内置键盘为 USB 接口（`ITE 8910`），其它机型如为 PS/2 键盘需自行补充。
-- **AirDrop 跨频共存速率优化**与**BIOS 混合模式核显双亮**尚未定案。
+- **AirDrop 跨频共存速率优化**尚未定案（BIOS 混合模式纯核显与双卡共存已分别移至 [`igpu-xe`](https://github.com/hysonli1/Y9000P-2022-OpenCore-3060/tree/igpu-xe) 与 [`dual-gpu`](https://github.com/hysonli1/Y9000P-2022-OpenCore-3060/tree/dual-gpu) 分支独立维护）。
 
 ## 使用前必读
 
