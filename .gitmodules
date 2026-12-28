@@ -1,0 +1,4 @@
+[submodule "WhateverXe"]
+	path = WhateverXe
+	url = https://github.com/hysonli1/WhateverXe.git
+	branch = y9000p-2022
