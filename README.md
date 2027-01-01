@@ -24,11 +24,11 @@
 | 项目 | 值 |
 |---|---|
 | 上游基线 | [b00t0x/WhateverXe](https://github.com/b00t0x/WhateverXe) `0.9.0`（`6a92835`） |
-| 定制分支 / Tag | `y9000p-2022` / [`v0.9.0-y9000p.2`](https://github.com/hysonli1/WhateverXe/tree/v0.9.0-y9000p.2) |
-| 精确 Commit | `190961a7f50381663e731321d7dd79cf7530c71b` |
-| `WhateverXe.kext` SHA-256 | `6c3203b731e5904d6ff5a0d9181b62e5f502350a38542ebd0ac0d321e61a1ee7` |
+| 定制分支 / Tag | `y9000p-2022` / [`v0.9.0-y9000p.3`](https://github.com/hysonli1/WhateverXe/tree/v0.9.0-y9000p.3) |
+| 精确 Commit | `681bb401d06a6dc6effd220f6f504a35388bd76c` |
+| `WhateverXe.kext` SHA-256 | `0989fd579b0f1a9379a2985a62feb691c8c1e6d056014015e62e8e8e09e00927` |
 
-`6a92835..v0.9.0-y9000p.2` 共拆分为 6 层正交原子 commit（便于后续 `rebase` 上游修复时逐条 drop）：
+`6a92835..v0.9.0-y9000p.3` 共拆分为 7 层正交原子 commit（便于后续 `rebase` 上游修复时逐条 drop）：
 
 1. `9cb5fe2` `vbt: select LFP1 (0x0008) when multiple internal eDP child devices exist` — 修复多内部 eDP 描述符下 VBT 误拒面板关联。
 2. `491d014` `display13: honor logical backing surface for non-DSI HiDPI framebuffer association` — 放行非 DSI 缩放逻辑表面关联，根治 HiDPI 冷启动黑屏。
@@ -36,6 +36,7 @@
 4. `1603921` `display13: route non-DSI scaled modes to GPU scaling in wrapDSIScalerSupport` — 规避 TGL donor 缺失 ADL-P `PIPE_MISC2`/`PIPE_CHICKEN` 缩小勘误，将所有缩放模式统一交给原生 `GPU_scaled`（`0x00500003`），保留 `1:1`（含 `sourceW/sourceH == 0`）直通。
 5. `37719be` `panel(y9000p): inject 384B 60/90/120/165Hz SDR EDID with 0x0A2F isolation for BOE0A1F` — 为 BOE `NE160QDM-NY1` 注入 384B 四档无 HDR EDID（隐藏 TGLFB 灰白 HDR 开关），抬高 `fb+0x4368` 至 1080 MHz，并将核显 ProductID 隔离为 `0x0A2F`，不干扰独显 `0x0A1F`。
 6. `190961a` `Fix Display13 sleep/wake workLoop gate contention and lock ordering` — 移植并加固 [b00t0x/WhateverXe#252](https://github.com/b00t0x/WhateverXe/issues/252)（[Mou7s/WhateverXe@7b9692c](https://github.com/Mou7s/WhateverXe/commit/7b9692c136cd79300901da01f78f21c980348e4d) / Inward-dev `c539a08`）：统一 `workLoop -> c.lock` 锁序、为 `IOWorkLoop::tryCloseGate()` 与 BAR0 就绪增加有界重试，并暴露 `WEXDisplay13WakeGate` 遥测。
+7. `681bb40` `Add opt-in -wex-noccs to disable Compute Command Streamer` — 移植 opt-in `-wex-noccs` 补丁（参考 [Mou7s/WhateverXe@a838d444](https://github.com/Mou7s/WhateverXe/commit/a838d444) / `tsuchinaka/XePlus`），在 `start()` / `initModeRegisters()` 路径将 `EnableMultiContext`（bit 33）置 0 禁用存在 Gen12 LP 挂死勘误的 CCS0 独立计算流并将 Compute 回退至 RCS0，消除息屏空闲时 `mediaanalysisd` 引发的 CCS0 挂死与睡眠/看门狗死机，暴露 `TGLNoCCSReady` 遥测。
 
 ### 同步官方上游更新（速查）
 
@@ -55,12 +56,12 @@ python3 tools/build.py --release --sdk <MacKernelSDK> --lilu <Lilu.kext>
   - `EFI/OC/ACPI/SSDT-PNLF.aml`（源码见 `extras/acpi/SSDT-PNLF.dsl`，`UID = 19` 匹配 `XeBacklightProfile` `F19Txxxx`）
   - `EFI/OC/Kexts/AMFIAnchor.kext`（`0.1.2`）
   - `EFI/OC/Kexts/AMFIAnchorInjector.kext`
-  - `EFI/OC/Kexts/WhateverXe.kext`（`0.9.0`，定制构建 `6c3203b7...`）
+  - `EFI/OC/Kexts/WhateverXe.kext`（`0.9.0`，定制构建 `0989fd57...`）
 - **`EFI/OC/config.plist` 差异**：
   - 启用 `SSDT-PNLF.aml`、`AMFIAnchor.kext`、`AMFIAnchorInjector.kext`、`WhateverXe.kext`
   - 新增 `DeviceProperties` → `PciRoot(0x0)/Pci(0x2,0x0)`（`framebuffer-patch-enable`、`framebuffer-stolenmem`）
   - 关闭独显专用 `NMHDA.kext` 与 `IONDRVSupport` 屏蔽补丁
-  - `boot-args` 增加 `-allow3d -disablegfxfirmware -nvoff -igfxdvmt`（并去掉 `nmhdavol=1`）
+  - `boot-args` 增加 `-allow3d -disablegfxfirmware -nvoff -igfxdvmt -wex-noccs`（并去掉 `nmhdavol=1`）
 - **新增仓库配套（`extras/`）**：
   - `extras/acpi/SSDT-PNLF.dsl`：核显内屏背光 SSDT 源码
   - `extras/display-override/DisplayVendorID-9e5/DisplayProductID-a2f`：核显专属 HiDPI Override 模板
@@ -91,6 +92,7 @@ python3 tools/build.py --release --sdk <MacKernelSDK> --lilu <Lilu.kext>
 - **VideoToolbox 媒体引擎**：H.264 硬解与硬编（含 4K60）、HEVC 硬解实测通过。
 - **其余外设与生态**：OpenCore `1.0.8-RELEASE`、AppleALC、AX211 无线/蓝牙（`ForbiddenItlwm 0.8.0-alpha.2` 自建版，含 `-itlawdliranyband` 跨频段补丁及 `iwx_init` 退避/`InitRecovery` 延迟自愈，`0095a0be...` + `BTLEAdvFixup`）、I2C 触控板、YogaSMC 风扇与温度、UTBMap 14 口 USB 映射与 `main` 分支保持一致。
 - **真 ACPI S3 睡眠与唤醒**：连续 3 次真 S3 睡眠（57s / 154s / 89s）均在 **0.73–0.76s** 内正常唤醒；`WEXDisplay13WakeGate`（`wakeCalls=6`、`gateRetriesTotal=0`、`gateTimeouts=0`、`barTimeouts=0`、`pg0Timeouts=0`、`restoreFailures=0`）与 `Fault/Fail` 全零，醒后全分辨率/全刷新率切换及 VideoToolbox H.264 硬编硬解正常。
+- **`-wex-noccs` 禁用 CCS0 与过夜待机验证**：启用 `-wex-noccs` 后日志输出 `[IGPU] Multi-Context (Compute Command Streamer) Disabled!`，`TGLNoCCSReady=Yes`、CCS0 `consumed=0`；已通过过夜待机 3 次完整 `Idle Sleep` 唤醒且 `recoveryCount=0`（消除息屏空闲 `mediaanalysisd` 触发的 CCS0 挂死）。
 
 已知限制：
 
@@ -104,7 +106,7 @@ python3 tools/build.py --release --sdk <MacKernelSDK> --lilu <Lilu.kext>
 ```text
 .
 ├── .gitmodules                # 声明根目录 WhateverXe 子模块
-├── WhateverXe/                # 子模块：hysonli1/WhateverXe (y9000p-2022 @ 190961a)
+├── WhateverXe/                # 子模块：hysonli1/WhateverXe (y9000p-2022 @ 681bb40)
 ├── EFI/
 │   ├── BOOT/BOOTx64.efi
 │   ├── OC/
