@@ -24,11 +24,11 @@
 | 项目 | 值 |
 |---|---|
 | 上游基线 | [b00t0x/WhateverXe](https://github.com/b00t0x/WhateverXe) `0.9.0`（`6a92835`） |
-| 定制分支 / Tag | `y9000p-2022` / [`v0.9.0-y9000p.2`](https://github.com/hysonli1/WhateverXe/tree/v0.9.0-y9000p.2) |
-| 精确 Commit | `190961a7f50381663e731321d7dd79cf7530c71b` |
-| `WhateverXe.kext` SHA-256 | `6c3203b731e5904d6ff5a0d9181b62e5f502350a38542ebd0ac0d321e61a1ee7` |
+| 定制分支 / Tag | `y9000p-2022` / [`v0.9.0-y9000p.3`](https://github.com/hysonli1/WhateverXe/tree/v0.9.0-y9000p.3) |
+| 精确 Commit | `681bb401d06a6dc6effd220f6f504a35388bd76c` |
+| `WhateverXe.kext` SHA-256 | `0989fd579b0f1a9379a2985a62feb691c8c1e6d056014015e62e8e8e09e00927` |
 
-`6a92835..v0.9.0-y9000p.2` 共拆分为 6 层正交原子 commit（便于后续 `rebase` 上游修复时逐条 drop）：
+`6a92835..v0.9.0-y9000p.3` 共拆分为 7 层正交原子 commit（便于后续 `rebase` 上游修复时逐条 drop）：
 
 1. `9cb5fe2` `vbt: select LFP1 (0x0008) when multiple internal eDP child devices exist`
 2. `491d014` `display13: honor logical backing surface for non-DSI HiDPI framebuffer association`
@@ -36,6 +36,7 @@
 4. `1603921` `display13: route non-DSI scaled modes to GPU scaling in wrapDSIScalerSupport`
 5. `37719be` `panel(y9000p): inject 384B 60/90/120/165Hz SDR EDID with 0x0A2F isolation for BOE0A1F`
 6. `190961a` `Fix Display13 sleep/wake workLoop gate contention and lock ordering`
+7. `681bb40` `Add opt-in -wex-noccs to disable Compute Command Streamer`
 
 ### 同步官方上游更新（速查）
 
@@ -60,7 +61,7 @@ python3 tools/build.py --release --sdk <MacKernelSDK> --lilu <Lilu.kext>
     2. 混合模式 `SSDT-12` 已定义 `\_SB.PC00.PEG1.PEGP._INI`，因此改为在仅限 Darwin 的 `\_SB.PGWK._INI` 中补齐上述变量，并在 `IOPCIFamily` 枚举 PCI 前经 `PXP._ON` / `PON` / `L23D` 唤醒并训练 `PEG1` 链路（`LASX==1`）；在 BIOS 独显直连模式（`PSTA()==1 && LASX==1`）或非 Darwin 系统下保持硬件寄存器零改动。
 - **`EFI/OC/config.plist` 差异**
   - 启用 `SSDT-PEG1-WAKE.aml`（共 9 张启用 SSDT）
-  - 从 `boot-args` 中移除 `-nvoff` 与 `-v` 啰嗦滚屏（`4b67cc8`，避免 `20–35ms/行` 非缓存 UEFI 帧缓冲同步滚屏在双卡并发加载时拖超时 Wi-Fi 初始化），保留 NullMoth 驱动参数（`nvfb=1 nvaccel=1 nvrmtgp=1 nvrmgps=1 nvrmnvpcf=1 nmxvt=1 nvrmaspm=1`）与核显参数（`-allow3d -disablegfxfirmware -igfxdvmt`）；为确保稳态，**未**启用 `nvrtd3`
+  - 从 `boot-args` 中移除 `-nvoff` 与 `-v` 啰嗦滚屏（`4b67cc8`，避免 `20–35ms/行` 非缓存 UEFI 帧缓冲同步滚屏在双卡并发加载时拖超时 Wi-Fi 初始化），保留 NullMoth 驱动参数（`nvfb=1 nvaccel=1 nvrmtgp=1 nvrmgps=1 nvrmnvpcf=1 nmxvt=1 nvrmaspm=1`）与核显参数（`-allow3d -disablegfxfirmware -igfxdvmt -wex-noccs`，禁用 CCS0 计算环，避免息屏空闲 `mediaanalysisd` 挂死）；为确保稳态，**未**启用 `nvrtd3`
 - **更新 `EFI/OC/Kexts/ForbiddenItlwm.kext`（`0.8.0-alpha.2` 自建版，SHA-256 `0095a0be...`）**
   - 保留 `-itlawdliranyband` 跨频段 AWDL 补丁，并新增 `iwx_init()` `300ms` 重试退避与 `InitRecovery` 有界延迟恢复（`{3,5,8,12}s` 最多 4 次，暴露 `ItlwmInitRecovery` IORegistry 遥测）
 - **新增 `extras/nvmtl-allow-dualmode.txt`**
@@ -132,11 +133,12 @@ python3 tools/build.py --release --sdk <MacKernelSDK> --lilu <Lilu.kext>
   - Sunshine（`libnvencvt.dylib`）：`h264_vt` 与 `hevc_vt` 均探测就绪（**`PASS`**）
 - **Wi-Fi 与 AWDL 冷启动 — 全绿**：
   - 移除 `-v` 并换装新版 `ForbiddenItlwm.kext` 后，冷启动 `0.233s` 一次就绪 `driver available`、约 `22s` 自动入网，`ItlwmChannelsInfoLast` 习得 `CN` `6/36/44/149` 信道，`ITLAWDLCoexOwnWidth=80`、`ItlwmRxErrors` 全零。
+- **CCS0 禁用与过夜待机 / 连续 Idle Sleep 实测通过**：
+  - 启用 `-wex-noccs` 后 `TGLNoCCSReady=Yes`、CCS0 `consumed=0`；连续运行 `10h19m` 期间经历 3 次完整 `Idle Sleep`（`6329s` / `1473s` / `3199s`）均正常唤醒，`WEXDisplay13WakeGate`（`wakeCalls=6`）全零重试/超时/失败，`IntelAccelerator recoveryCount=0`，零崩溃/零 `.gpuRestart`。
 
 已知说明与限制：
 
 - **无头待机功耗策略**：为确保稳定性，本分支未启用 `nvrtd3`，RTX 3060 保持在无头 D0 + ASPM L1（待机约 `55°C`）而非 RTD3 D3cold。
-- **混合双卡 S3 睡眠/唤醒**：尚未在本分支单独签署验收（`main` 独显直连与 `igpu-xe` 纯核显已分别实测通过真 ACPI S3）。
 - **「系统信息」Metal 版本显示**：由于 `system_profiler` 默认不在 `nvmtl-allow.txt` 白名单内，「系统信息」里 RTX 3060 会显示为 `Metal 2`；白名单内或通过 `nvrun` 启动的进程会获得完整 `Metal 3`。
 
 ---
@@ -146,7 +148,7 @@ python3 tools/build.py --release --sdk <MacKernelSDK> --lilu <Lilu.kext>
 ```text
 .
 ├── .gitmodules                # 声明根目录 WhateverXe 子模块
-├── WhateverXe/                # 子模块：hysonli1/WhateverXe (y9000p-2022 @ 190961a)
+├── WhateverXe/                # 子模块：hysonli1/WhateverXe (y9000p-2022 @ 681bb40)
 ├── EFI/
 │   ├── BOOT/BOOTx64.efi
 │   ├── OC/
